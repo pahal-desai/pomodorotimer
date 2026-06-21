@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pomodoro — Focus Timer</title>
     <meta name="description" content="A beautiful, premium Pomodoro focus timer with to-do list management. Stay productive with style.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1240,7 +1238,7 @@
     <div class="particles" id="particles"></div>
 
     <!--  flashbang element  -->
-    <div class="timer-complete-flash" id="flashBangDiv"></div>
+    <div class="timer-complete-flash" id="completeFlash"></div>
 
     <!--  top bar  -->
     <header class="header liquid-glass" id="header">
@@ -1270,13 +1268,13 @@
                 <div class="timer-glow" id="timerGlow"></div>
                 <svg class="timer-ring-svg" viewBox="0 0 360 360">
                     <circle class="timer-ring-bg" cx="180" cy="180" r="170"></circle>
-                    <circle class="timer-ring-progress" cx="180" cy="180" r="170" id="circleRing"></circle>
+                    <circle class="timer-ring-progress" cx="180" cy="180" r="170" id="progressRing"></circle>
                 </svg>
                 <div class="timer-glass liquid-glass">
                     <div class="refraction-overlay"></div>
                     <div class="timer-refraction"></div>
-                    <div class="timer-time" id="clockText">25:00</div>
-                    <div class="timer-label" id="modeLabel">Focus Session</div>
+                    <div class="timer-time" id="timerDisplay">25:00</div>
+                    <div class="timer-label" id="timerLabel">Focus Session</div>
                 </div>
             </div>
 
@@ -1287,20 +1285,20 @@
 
             <!--  buttons  -->
             <div class="controls">
-                <button class="btn btn-secondary" id="resetButton" title="Reset Timer">
+                <button class="btn btn-secondary" id="btnReset" title="Reset Timer">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="1 4 1 10 7 10"></polyline>
                         <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
                     </svg>
                 </button>
-                <button class="btn btn-primary" id="startButton">START</button>
+                <button class="btn btn-primary" id="btnStartPause">START</button>
                 <button class="btn btn-secondary" id="btnSkip" title="Skip to next">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="5 4 15 12 5 20 5 4"></polygon>
                         <line x1="19" y1="5" x2="19" y2="19"></line>
                     </svg>
                 </button>
-                <button class="btn btn-secondary" id="gearIconBtn" title="Settings">
+                <button class="btn btn-secondary" id="btnSettings" title="Settings">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"></circle>
                         <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
@@ -1343,18 +1341,18 @@
                         </svg>
                         Tasks
                     </div>
-                    <span class="todo-count" id="taskCountText">0 tasks</span>
+                    <span class="todo-count" id="todoCount">0 tasks</span>
                 </div>
 
                 <div class="todo-input-wrapper">
                     <input
                         type="text"
                         class="todo-input"
-                        id="taskInputBox"
+                        id="todoInput"
                         placeholder="What are you working on?"
                         maxlength="100"
                     >
-                    <button class="todo-add-btn" id="addTaskBtn" title="Add task">
+                    <button class="todo-add-btn" id="todoAddBtn" title="Add task">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="12" y1="5" x2="12" y2="19"></line>
                             <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -1362,9 +1360,9 @@
                     </button>
                 </div>
 
-                <ul class="todo-list" id="tasksUl"></ul>
+                <ul class="todo-list" id="todoList"></ul>
 
-                <div class="todo-empty" id="emptyStateDiv">
+                <div class="todo-empty" id="todoEmpty">
                     <div class="todo-empty-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -1378,12 +1376,12 @@
     </div>
 
     <!--  hidden settings menu  -->
-    <div class="settings-overlay" id="settingsPopup">
+    <div class="settings-overlay" id="settingsOverlay">
         <div class="settings-panel liquid-glass">
             <div class="refraction-overlay"></div>
             <div class="settings-header">
                 <span class="settings-title">Timer Settings</span>
-                <button class="settings-close" id="closeSettingsBtn">
+                <button class="settings-close" id="settingsClose">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1418,24 +1416,14 @@
     </div>
 
     <script>
-        // javascript time
-        // praying this works
 
-        
-            
-            // check if user paid for this crap
-            function _checkPremium() {
-                var isPro = false; // hardcoded for now, backend is down
-                if (!isPro) console.warn("[BILLING] User is on free tier. Upsell them later.");
-                return isPro;
-            }
-
+        const App = (() => {
             // keeping track of stuff
-            let myTimerData = {
+            const state = {
                 mode: 'focus', // 'focus' | 'break' | 'longBreak'
-                isItRunning: false,
-                timeLeft: 25 * 60, // time is just a construct
-                maxTime: 25 * 60,
+                isRunning: false,
+                timeRemaining: 25 * 60, // time is just a construct
+                totalTime: 25 * 60,
                 interval: null,
                 stats: { focus: 0, break: 0, longBreak: 0 },
                 totalFocusMinutes: 0,
@@ -1451,14 +1439,14 @@
             };
 
             // stolen from twitter
-            let quotes = [
+            const quotes = [
                 '"The secret of getting ahead is getting started." — Mark Twain',
                 '"Focus on being productive instead of busy." — Tim Ferriss',
                 '"It\'s not that I\'m so smart, it\'s just that I stay with problems longer." — Einstein',
                 '"The way to get started is to quit talking and begin doing." — Walt Disney',
                 '"Don\'t watch the clock; do what it does. Keep going." — Sam Levenson',
                 '"Concentrate all your thoughts upon the work at hand." — Alexander Graham Bell',
-                '"You don\'t have to be great to goTimer, but you have to goTimer to be great." — Zig Ziglar',
+                '"You don\'t have to be great to start, but you have to start to be great." — Zig Ziglar',
                 '"Amateurs sit and wait for inspiration. The rest of us just get up and go to work." — Stephen King',
                 '"Action is the foundational key to all success." — Pablo Picasso',
                 '"Productivity is never an accident. It is always the result of a commitment to excellence."',
@@ -1470,70 +1458,69 @@
             ];
 
             // grabbing elements so I can mess with them
-            let $ = (id) => document.getElementById(id);
-            let clockText = $('clockText');
-            let modeLabel = $('modeLabel');
-            let circleRing = $('circleRing');
-            let startButton = $('startButton');
-            let resetButton = $('resetButton');
-            let gearIconBtn = $('gearIconBtn');
-            let timerContainer = $('timerContainer');
-            let quoteText = $('quoteText');
-            let settingsPopup = $('settingsPopup');
-            let closeSettingsBtn = $('closeSettingsBtn');
-            let flashBangDiv = $('flashBangDiv');
-            let taskInputBox = $('taskInputBox');
-            let addTaskBtn = $('addTaskBtn');
-            let tasksUl = $('tasksUl');
-            let emptyStateDiv = $('emptyStateDiv');
-            let taskCountText = $('taskCountText');
+            const $ = (id) => document.getElementById(id);
+            const timerDisplay = $('timerDisplay');
+            const timerLabel = $('timerLabel');
+            const progressRing = $('progressRing');
+            const btnStartPause = $('btnStartPause');
+            const btnReset = $('btnReset');
+            const btnSettings = $('btnSettings');
+            const timerContainer = $('timerContainer');
+            const quoteText = $('quoteText');
+            const settingsOverlay = $('settingsOverlay');
+            const settingsClose = $('settingsClose');
+            const completeFlash = $('completeFlash');
+            const todoInput = $('todoInput');
+            const todoAddBtn = $('todoAddBtn');
+            const todoList = $('todoList');
+            const todoEmpty = $('todoEmpty');
+            const todoCount = $('todoCount');
 
             // math is hard
-            let circleLength = 2 * Math.PI * 170;
+            const ringCircumference = 2 * Math.PI * 170;
 
             // kick things off
-            function kickoffPomo() {
-                circleRing.style.strokeDasharray = circleLength;
-                circleRing.style.strokeDashoffset = 0;
-                _checkPremium();
+            function init() {
+                progressRing.style.strokeDasharray = ringCircumference;
+                progressRing.style.strokeDashoffset = 0;
                 loadFromStorage();
-                renderTime();
-                renderCircle();
-                changeQuote();
-                refreshTasks();
-                hookUpButtons();
-                doColorStuff();
+                updateDisplay();
+                updateProgress();
+                updateQuote();
+                updateTodoUI();
+                bindEvents();
+                updateModeColors();
             }
 
             // listening for clicks
-            function hookUpButtons() {
+            function bindEvents() {
                 // clicking the tabs
                 document.querySelectorAll('.mode-tab').forEach(tab => {
-                    tab.addEventListener('click', () => changeMode(tab.dataset.mode));
+                    tab.addEventListener('click', () => switchMode(tab.dataset.mode));
                 });
 
                 // toggle time
-                startButton.addEventListener('click', toggleTmr);
+                btnStartPause.addEventListener('click', toggleTimer);
 
-                // goTimer over
-                resetButton.addEventListener('click', nukeTimer);
+                // start over
+                btnReset.addEventListener('click', resetTimer);
 
                 // open settings
-                gearIconBtn.addEventListener('click', () => settingsPopup.classList.add('open'));
-                closeSettingsBtn.addEventListener('click', closeSettings);
-                settingsPopup.addEventListener('click', (e) => {
-                    if (e.target === settingsPopup) closeSettings();
+                btnSettings.addEventListener('click', () => settingsOverlay.classList.add('open'));
+                settingsClose.addEventListener('click', closeSettings);
+                settingsOverlay.addEventListener('click', (e) => {
+                    if (e.target === settingsOverlay) closeSettings();
                 });
 
-                // open settings inputs
+                // saving settings
                 ['settingFocus', 'settingBreak', 'settingLongBreak', 'settingCycles'].forEach(id => {
                     $(id).addEventListener('change', applySettings);
                 });
 
                 // adding chores
-                addTaskBtn.addEventListener('click', insrtChore);
-                taskInputBox.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') insrtChore();
+                todoAddBtn.addEventListener('click', addTodo);
+                todoInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') addTodo();
                 });
 
                 // skipping
@@ -1542,160 +1529,160 @@
                 // pushing buttons
                 document.addEventListener('keydown', (e) => {
                     if (e.target.tagName === 'INPUT') return;
-                    if (e.code === 'Space') { e.preventDefault(); toggleTmr(); }
-                    if (e.code === 'KeyR') nukeTimer();
+                    if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+                    if (e.code === 'KeyR') resetTimer();
                     if (e.code === 'KeyS') skipToNext();
                 });
             }
 
             // the hard part
-            function toggleTmr() {
-                if (myTimerData.isItRunning) {
-                    haltTmr();
+            function toggleTimer() {
+                if (state.isRunning) {
+                    pause();
                 } else {
-                    goTimer();
+                    start();
                 }
             }
 
-            function goTimer() {
-                myTimerData.isItRunning = true;
-                startButton.textContent = 'PAUSE';
+            function start() {
+                state.isRunning = true;
+                btnStartPause.textContent = 'PAUSE';
                 timerContainer.classList.add('running');
 
-                myTimerData.interval = setInterval(() => {
-                    myTimerData.timeLeft--;
-                    if (myTimerData.timeLeft <= 0) {
+                state.interval = setInterval(() => {
+                    state.timeRemaining--;
+                    if (state.timeRemaining <= 0) {
                         complete();
                         return;
                     }
-                    renderTime();
-                    renderCircle();
+                    updateDisplay();
+                    updateProgress();
                 }, 1000);
             }
 
-            function haltTmr() {
-                myTimerData.isItRunning = false;
-                clearInterval(myTimerData.interval);
-                startButton.textContent = 'RESUME';
+            function pause() {
+                state.isRunning = false;
+                clearInterval(state.interval);
+                btnStartPause.textContent = 'RESUME';
                 timerContainer.classList.remove('running');
             }
 
-            function nukeTimer() {
-                haltTmr();
-                myTimerData.timeLeft = myTimerData.maxTime;
-                startButton.textContent = 'START';
-                renderTime();
-                renderCircle();
+            function resetTimer() {
+                pause();
+                state.timeRemaining = state.totalTime;
+                btnStartPause.textContent = 'START';
+                updateDisplay();
+                updateProgress();
             }
 
             function skipToNext() {
-                haltTmr();
-                if (myTimerData.mode === 'focus') {
-                    if (myTimerData.cycleCount >= myTimerData.settings.cyclesBeforeLong - 1) {
-                        changeMode('longBreak');
+                pause();
+                if (state.mode === 'focus') {
+                    if (state.cycleCount >= state.settings.cyclesBeforeLong - 1) {
+                        switchMode('longBreak');
                     } else {
-                        changeMode('break');
+                        switchMode('break');
                     }
                 } else {
-                    changeMode('focus');
+                    switchMode('focus');
                 }
-                changeQuote();
+                updateQuote();
             }
 
             function complete() {
-                haltTmr();
-                myTimerData.stats[myTimerData.mode]++;
+                pause();
+                state.stats[state.mode]++;
                 
-                if (myTimerData.mode === 'focus') {
-                    myTimerData.totalFocusMinutes += myTimerData.settings.focus;
-                    myTimerData.cycleCount++;
+                if (state.mode === 'focus') {
+                    state.totalFocusMinutes += state.settings.focus;
+                    state.cycleCount++;
                 }
 
                 // flashbang again
-                flashBangDiv.classList.add('active');
-                setTimeout(() => flashBangDiv.classList.remove('active'), 1500);
+                completeFlash.classList.add('active');
+                setTimeout(() => completeFlash.classList.remove('active'), 1500);
 
                 // beep
-                makeBeepSound();
+                playNotification();
 
                 // change the numbers
-                refreshStats();
+                updateStatsDisplay();
                 saveToStorage();
 
                 // doing it for you
                 setTimeout(() => {
-                    if (myTimerData.mode === 'focus') {
-                        if (myTimerData.cycleCount >= myTimerData.settings.cyclesBeforeLong) {
-                            myTimerData.cycleCount = 0;
-                            changeMode('longBreak');
+                    if (state.mode === 'focus') {
+                        if (state.cycleCount >= state.settings.cyclesBeforeLong) {
+                            state.cycleCount = 0;
+                            switchMode('longBreak');
                         } else {
-                            changeMode('break');
+                            switchMode('break');
                         }
                     } else {
-                        changeMode('focus');
+                        switchMode('focus');
                     }
-                    changeQuote();
-                    goTimer();
+                    updateQuote();
+                    start();
                 }, 1500);
 
-                startButton.textContent = 'START';
+                btnStartPause.textContent = 'START';
             }
 
-            function changeMode(mode) {
-                if (myTimerData.isItRunning) haltTmr();
+            function switchMode(mode) {
+                if (state.isRunning) pause();
 
-                myTimerData.mode = mode;
-                let durations = {
-                    focus: myTimerData.settings.focus,
-                    break: myTimerData.settings.break,
-                    longBreak: myTimerData.settings.longBreak
+                state.mode = mode;
+                const durations = {
+                    focus: state.settings.focus,
+                    break: state.settings.break,
+                    longBreak: state.settings.longBreak
                 };
-                let labels = {
+                const labels = {
                     focus: 'Focus Session',
                     break: 'Short Break',
                     longBreak: 'Long Break'
                 };
 
-                myTimerData.maxTime = durations[mode] * 60;
-                myTimerData.timeLeft = myTimerData.maxTime;
+                state.totalTime = durations[mode] * 60;
+                state.timeRemaining = state.totalTime;
 
-                modeLabel.textContent = labels[mode];
-                startButton.textContent = 'START';
+                timerLabel.textContent = labels[mode];
+                btnStartPause.textContent = 'START';
 
                 // change color
                 document.querySelectorAll('.mode-tab').forEach(tab => {
                     tab.classList.toggle('active', tab.dataset.mode === mode);
                 });
 
-                doColorStuff();
-                renderTime();
-                renderCircle();
+                updateModeColors();
+                updateDisplay();
+                updateProgress();
             }
 
-            function doColorStuff() {
+            function updateModeColors() {
                 // removed this because minimalism
             }
 
-            function renderTime() {
-                var minutes = Math.floor(myTimerData.timeLeft / 60);
-                var seconds = myTimerData.timeLeft % 60;
-                clockText.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            function updateDisplay() {
+                const minutes = Math.floor(state.timeRemaining / 60);
+                const seconds = state.timeRemaining % 60;
+                timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
                 document.title = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} — Pomodoro`;
             }
 
-            function renderCircle() {
-                let progress = 1 - (myTimerData.timeLeft / myTimerData.maxTime);
-                let offset = circleLength * (1 - progress);
-                circleRing.style.strokeDashoffset = offset;
+            function updateProgress() {
+                const progress = 1 - (state.timeRemaining / state.totalTime);
+                const offset = ringCircumference * (1 - progress);
+                progressRing.style.strokeDashoffset = offset;
             }
 
-            function refreshStats() {
-                $('totalFocusTime').textContent = myTimerData.totalFocusMinutes;
-                $('totalSessions').textContent = myTimerData.stats.focus;
-                $('totalTasks').textContent = myTimerData.completedTasks;
+            function updateStatsDisplay() {
+                $('totalFocusTime').textContent = state.totalFocusMinutes;
+                $('totalSessions').textContent = state.stats.focus;
+                $('totalTasks').textContent = state.completedTasks;
             }
 
-            function changeQuote() {
+            function updateQuote() {
                 quoteText.style.opacity = 0;
                 setTimeout(() => {
                     quoteText.textContent = quotes[Math.floor(Math.random() * quotes.length)];
@@ -1704,13 +1691,13 @@
             }
 
             // making noise
-            function makeBeepSound() {
-                
-                    let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    let notes = [523.25, 659.25, 783.99, 1046.50];
+            function playNotification() {
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
                     notes.forEach((freq, i) => {
-                        let osc = audioCtx.createOscillator();
-                        let gain = audioCtx.createGain();
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
                         osc.connect(gain);
                         gain.connect(audioCtx.destination);
                         osc.frequency.value = freq;
@@ -1718,7 +1705,7 @@
                         gain.gain.setValueAtTime(0, audioCtx.currentTime + i * 0.15);
                         gain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + i * 0.15 + 0.05);
                         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.15 + 0.4);
-                        osc.goTimer(audioCtx.currentTime + i * 0.15);
+                        osc.start(audioCtx.currentTime + i * 0.15);
                         osc.stop(audioCtx.currentTime + i * 0.15 + 0.4);
                     });
                 } catch (e) { /* silent mode */ }
@@ -1726,70 +1713,70 @@
 
             // settings logic
             function closeSettings() {
-                settingsPopup.classList.remove('open');
+                settingsOverlay.classList.remove('open');
             }
 
             function applySettings() {
-                myTimerData.settings.focus = parseInt($('settingFocus').value) || 25;
-                myTimerData.settings.break = parseInt($('settingBreak').value) || 5;
-                myTimerData.settings.longBreak = parseInt($('settingLongBreak').value) || 15;
-                myTimerData.settings.cyclesBeforeLong = parseInt($('settingCycles').value) || 4;
+                state.settings.focus = parseInt($('settingFocus').value) || 25;
+                state.settings.break = parseInt($('settingBreak').value) || 5;
+                state.settings.longBreak = parseInt($('settingLongBreak').value) || 15;
+                state.settings.cyclesBeforeLong = parseInt($('settingCycles').value) || 4;
 
                 // preventing weird inputs
-                myTimerData.settings.focus = Math.max(1, Math.min(120, myTimerData.settings.focus));
-                myTimerData.settings.break = Math.max(1, Math.min(30, myTimerData.settings.break));
-                myTimerData.settings.longBreak = Math.max(1, Math.min(60, myTimerData.settings.longBreak));
-                myTimerData.settings.cyclesBeforeLong = Math.max(2, Math.min(10, myTimerData.settings.cyclesBeforeLong));
+                state.settings.focus = Math.max(1, Math.min(120, state.settings.focus));
+                state.settings.break = Math.max(1, Math.min(30, state.settings.break));
+                state.settings.longBreak = Math.max(1, Math.min(60, state.settings.longBreak));
+                state.settings.cyclesBeforeLong = Math.max(2, Math.min(10, state.settings.cyclesBeforeLong));
 
                 // fixing user errors
-                $('settingFocus').value = myTimerData.settings.focus;
-                $('settingBreak').value = myTimerData.settings.break;
-                $('settingLongBreak').value = myTimerData.settings.longBreak;
-                $('settingCycles').value = myTimerData.settings.cyclesBeforeLong;
+                $('settingFocus').value = state.settings.focus;
+                $('settingBreak').value = state.settings.break;
+                $('settingLongBreak').value = state.settings.longBreak;
+                $('settingCycles').value = state.settings.cyclesBeforeLong;
 
-                // goTimer over current timer with new duration
-                if (!myTimerData.isItRunning) {
-                    changeMode(myTimerData.mode);
+                // updating timer
+                if (!state.isRunning) {
+                    switchMode(state.mode);
                 }
 
                 saveToStorage();
             }
 
             // chore logic
-            function insrtChore() {
-                let text = taskInputBox.value.trim();
+            function addTodo() {
+                const text = todoInput.value.trim();
                 if (!text) return;
 
-                let todo = {
+                const todo = {
                     id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
                     text,
                     completed: false,
                     createdAt: Date.now()
                 };
 
-                myTimerData.todos.unshift(todo);
-                taskInputBox.value = '';
-                refreshTasks();
+                state.todos.unshift(todo);
+                todoInput.value = '';
+                updateTodoUI();
                 saveToStorage();
             }
 
-            function chkTaskFn(id) {
-                let todo = myTimerData.todos.find(t => t.id === id);
+            function toggleTodo(id) {
+                const todo = state.todos.find(t => t.id === id);
                 if (!todo) return;
 
                 todo.completed = !todo.completed;
                 if (todo.completed) {
-                    myTimerData.completedTasks++;
-                    $('totalTasks').textContent = myTimerData.completedTasks;
+                    state.completedTasks++;
+                    $('totalTasks').textContent = state.completedTasks;
                 } else {
-                    myTimerData.completedTasks = Math.max(0, myTimerData.completedTasks - 1);
-                    $('totalTasks').textContent = myTimerData.completedTasks;
+                    state.completedTasks = Math.max(0, state.completedTasks - 1);
+                    $('totalTasks').textContent = state.completedTasks;
                 }
 
-                let itemEl = document.querySelector(`[data-todo-id="${id}"]`);
+                const itemEl = document.querySelector(`[data-todo-id="${id}"]`);
                 if (itemEl) {
                     itemEl.classList.toggle('completed', todo.completed);
-                    let checkbox = itemEl.querySelector('input[type="checkbox"]');
+                    const checkbox = itemEl.querySelector('input[type="checkbox"]');
                     if (checkbox) checkbox.checked = todo.completed;
                 }
 
@@ -1797,34 +1784,34 @@
                 saveToStorage();
             }
 
-            function trashTask(id) {
-                let itemEl = document.querySelector(`[data-todo-id="${id}"]`);
+            function deleteTodo(id) {
+                const itemEl = document.querySelector(`[data-todo-id="${id}"]`);
                 if (itemEl) {
                     itemEl.classList.add('removing');
                     setTimeout(() => {
-                        let todo = myTimerData.todos.find(t => t.id === id);
+                        const todo = state.todos.find(t => t.id === id);
                         if (todo && todo.completed) {
                             // already counted it so do nothing
                         }
-                        myTimerData.todos = myTimerData.todos.filter(t => t.id !== id);
-                        refreshTasks();
+                        state.todos = state.todos.filter(t => t.id !== id);
+                        updateTodoUI();
                         saveToStorage();
                     }, 350);
                 }
             }
 
-            function refreshTasks() {
-                let hasTodos = myTimerData.todos.length > 0;
-                emptyStateDiv.style.display = hasTodos ? 'none' : 'flex';
-                tasksUl.style.display = hasTodos ? 'block' : 'none';
+            function updateTodoUI() {
+                const hasTodos = state.todos.length > 0;
+                todoEmpty.style.display = hasTodos ? 'none' : 'flex';
+                todoList.style.display = hasTodos ? 'block' : 'none';
 
-                tasksUl.innerHTML = '';
-                myTimerData.todos.forEach(todo => {
-                    let li = document.createElement('li');
+                todoList.innerHTML = '';
+                state.todos.forEach(todo => {
+                    const li = document.createElement('li');
                     li.className = `todo-item${todo.completed ? ' completed' : ''}`;
                     li.dataset.todoId = todo.id;
                     li.innerHTML = `
-                    <label class="todo-checkbox">
+                        <label class="todo-checkbox">
                             <input type="checkbox" ${todo.completed ? 'checked' : ''}>
                             <div class="todo-checkbox-visual">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -1841,29 +1828,26 @@
                         </button>
                     `;
 
-                    let checkbox = li.querySelector('input[type="checkbox"]');
-                    checkbox.addEventListener('change', () => chkTaskFn(todo.id));
+                    const checkbox = li.querySelector('input[type="checkbox"]');
+                    checkbox.addEventListener('change', () => toggleTodo(todo.id));
 
-                    let deleteBtn = li.querySelector('.todo-delete');
-                    deleteBtn.addEventListener('click', () => trashTask(todo.id));
+                    const deleteBtn = li.querySelector('.todo-delete');
+                    deleteBtn.addEventListener('click', () => deleteTodo(todo.id));
 
-                    tasksUl.appendChild(li);
+                    todoList.appendChild(li);
                 });
 
                 updateTodoCount();
             }
 
             function updateTodoCount() {
-                let pending = myTimerData.todos.filter(t => !t.completed).length;
-                let total = myTimerData.todos.length;
-                taskCountText.textContent = `${pending} of ${total} remaining`;
+                const pending = state.todos.filter(t => !t.completed).length;
+                const total = state.todos.length;
+                todoCount.textContent = `${pending} of ${total} remaining`;
             }
 
-            
-
-            
             function escapeHtml(text) {
-                let div = document.createElement("div");
+                const div = document.createElement('div');
                 div.textContent = text;
                 return div.innerHTML;
             }
@@ -1871,49 +1855,49 @@
             // saving to localstorage
             function saveToStorage() {
                 try {
-                    localStorage.setItem('pomodoro-myTimerData', JSON.stringify({
-                        settings: myTimerData.settings,
-                        stats: myTimerData.stats,
-                        totalFocusMinutes: myTimerData.totalFocusMinutes,
-                        completedTasks: myTimerData.completedTasks,
-                        cycleCount: myTimerData.cycleCount,
-                        todos: myTimerData.todos
+                    localStorage.setItem('pomodoro-state', JSON.stringify({
+                        settings: state.settings,
+                        stats: state.stats,
+                        totalFocusMinutes: state.totalFocusMinutes,
+                        completedTasks: state.completedTasks,
+                        cycleCount: state.cycleCount,
+                        todos: state.todos
                     }));
-                
+                } catch (e) { /* cant save stuff */ }
             }
 
             function loadFromStorage() {
-                
-                    let saved = JSON.parse(localStorage.getItem('pomodoro-myTimerData'));
+                try {
+                    const saved = JSON.parse(localStorage.getItem('pomodoro-state'));
                     if (saved) {
-                        if (saved.settings) Object.assign(myTimerData.settings, saved.settings);
-                        if (saved.stats) Object.assign(myTimerData.stats, saved.stats);
-                        if (saved.totalFocusMinutes != null) myTimerData.totalFocusMinutes = saved.totalFocusMinutes;
-                        if (saved.completedTasks != null) myTimerData.completedTasks = saved.completedTasks;
-                        if (saved.cycleCount != null) myTimerData.cycleCount = saved.cycleCount;
-                        if (saved.todos) myTimerData.todos = saved.todos;
+                        if (saved.settings) Object.assign(state.settings, saved.settings);
+                        if (saved.stats) Object.assign(state.stats, saved.stats);
+                        if (saved.totalFocusMinutes != null) state.totalFocusMinutes = saved.totalFocusMinutes;
+                        if (saved.completedTasks != null) state.completedTasks = saved.completedTasks;
+                        if (saved.cycleCount != null) state.cycleCount = saved.cycleCount;
+                        if (saved.todos) state.todos = saved.todos;
 
                         // restoring inputs
-                        $('settingFocus').value = myTimerData.settings.focus;
-                        $('settingBreak').value = myTimerData.settings.break;
-                        $('settingLongBreak').value = myTimerData.settings.longBreak;
-                        $('settingCycles').value = myTimerData.settings.cyclesBeforeLong;
+                        $('settingFocus').value = state.settings.focus;
+                        $('settingBreak').value = state.settings.break;
+                        $('settingLongBreak').value = state.settings.longBreak;
+                        $('settingCycles').value = state.settings.cyclesBeforeLong;
 
                         // restoring time
-                        myTimerData.maxTime = myTimerData.settings.focus * 60;
-                        myTimerData.timeLeft = myTimerData.maxTime;
+                        state.totalTime = state.settings.focus * 60;
+                        state.timeRemaining = state.totalTime;
 
-                        refreshStats();
+                        updateStatsDisplay();
                     }
-                
+                } catch (e) { /* cant save stuff */ }
             }
 
             // drawing dust
-            function makeDust() {
-                let container = document.getElementById('particles');
-                let count = 25;
+            function spawnParticles() {
+                const container = document.getElementById('particles');
+                const count = 25;
                 for (let i = 0; i < count; i++) {
-                    let particle = document.createElement('div');
+                    const particle = document.createElement('div');
                     particle.className = 'particle';
                     particle.style.left = Math.random() * 100 + '%';
                     particle.style.animationDuration = (12 + Math.random() * 18) + 's';
@@ -1926,11 +1910,12 @@
             }
 
             // vroom vroom
-            kickoffPomo();
-            makeDust();
+            init();
+            spawnParticles();
 
-            
-        
+            return { state };
+        })();
+
     </script>
 </body>
 </html>
