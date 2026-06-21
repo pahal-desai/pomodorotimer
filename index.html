@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro — Focus Timer</title>
+    <meta name="description" content="A beautiful, premium Pomodoro focus timer with to-do list management. Stay productive with style.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* took forever to pick these colors idk why I chose this style but it looks kinda cool just dark mode things found these on some random blog */
+
+        :root {
+            /* colors */
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a2e;
+            
+            /* white is not a color but ok */
+            --accent: rgba(255, 255, 255, 0.9);
+            --accent-glow: rgba(255, 255, 255, 0.15);
+            
+            /* glass stuff */
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.12);
+            --glass-shadow: rgba(0, 0, 0, 0.4);
+            
+            /* words */
+            --text-primary: rgba(255, 255, 255, 0.95);
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --text-tertiary: rgba(255, 255, 255, 0.35);
+            --text-accent: var(--accent);
+            
+            /* empty space */
+            --radius-sm: 12px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --radius-xl: 32px;
+            --radius-full: 9999px;
+            
+            /* nice transitions */
+            --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* resetting everything */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* making things move to distract from bad code */
+        .bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-gradient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.4;
+            animation: orbFloat 20s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        .bg-gradient-orb:nth-child(1) {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+            top: -200px;
+            left: -100px;
+            animation-delay: 0s;
+            animation-duration: 25s;
+        }
+
+        .bg-gradient-orb:nth-child(2) {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+            bottom: -150px;
+            right: -100px;
+            animation-delay: -5s;
+            animation-duration: 30s;
+        }
+
+        .bg-gradient-orb:nth-child(3) {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -10s;
+            animation-duration: 22s;
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(60px, -40px) scale(1.1); }
+            50% { transform: translate(-30px, 50px) scale(0.95); }
+            75% { transform: translate(40px, 20px) scale(1.05); }
+        }
+
+        .bg-noise {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+        }
+
+        /* putting boxes inside other boxes */
+        .app-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            min-height: 100vh;
+            padding: 24px;
+            gap: 24px;
+        }
+
+        .main-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .side-panel {
+            width: 380px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex-shrink: 0;
+            padding-top: 56px;
+        }
+
+        /* copy pasted from stackoverflow magic */
+        .liquid-glass {
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.06) 0%,
+                rgba(255, 255, 255, 0.02) 50%,
+                rgba(255, 255, 255, 0.04) 100%
+            );
+            backdrop-filter: blur(40px) saturate(1.8) brightness(1.1);
+            -webkit-backdrop-filter: blur(40px) saturate(1.8) brightness(1.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.02);
+            position: relative;
+            overflow: hidden;
+            contain: layout;
+        }
+
+        .liquid-glass::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.2) 20%,
+                rgba(255, 255, 255, 0.4) 50%,
+                rgba(255, 255, 255, 0.2) 80%,
+                transparent 100%
+            );
+            pointer-events: none;
+        }
+
+        /* shiny shiny */
+        .liquid-glass::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(
+                ellipse at 30% 20%,
+                rgba(255, 255, 255, 0.04) 0%,
+                transparent 50%
+            ),
+            radial-gradient(
+                ellipse at 70% 80%,
+                rgba(255, 255, 255, 0.02) 0%,
+                transparent 40%
+            );
+            pointer-events: none;
+            animation: causticShift 15s ease-in-out infinite;
+        }
+
+        @keyframes causticShift {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(5%, 3%) rotate(1deg); }
+            66% { transform: translate(-3%, -2%) rotate(-1deg); }
+        }
+
+        /* top bar thingy */
+        .header {
+            position: fixed;
+            top: 24px;
+            left: 24px;
+            right: 24px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            border-radius: var(--radius-lg);
+        }
+
+        .brand {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent-glow);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.85); }
+        }
+
+
+
+        /* buttons */
+        .mode-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            border-radius: var(--radius-full);
+            margin-bottom: 40px;
+        }
+
+        .mode-tab {
+            padding: 10px 24px;
+            border-radius: var(--radius-full);
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-base);
+            position: relative;
+            letter-spacing: 0.01em;
+        }
+
+        .mode-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .mode-tab.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* the big circle in the middle */
+        .timer-container {
+            position: relative;
+            width: 360px;
+            height: 360px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+
+        /* make it glow */
+        .timer-glow {
+            position: absolute;
+            inset: -20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            opacity: 0.4;
+            filter: blur(30px);
+            transition: opacity var(--transition-slow);
+        }
+
+        .timer-container.running .timer-glow {
+            opacity: 0.7;
+            animation: glowPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+
+        /* drawing a circle with math */
+        .timer-ring-svg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .timer-ring-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 3;
+        }
+
+        .timer-ring-progress {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-dasharray: 1068;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear, stroke var(--transition-base);
+            filter: drop-shadow(0 0 6px var(--accent-glow));
+        }
+
+        /* another circle */
+        .timer-glass {
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .timer-glass.liquid-glass {
+            border-radius: 50%;
+        }
+
+        .timer-glass.liquid-glass::before {
+            border-radius: 50%;
+        }
+
+        .timer-glass.liquid-glass::after {
+            border-radius: 50%;
+        }
+
+        /* more shiny stuff */
+        .timer-refraction {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .timer-refraction::before {
+            content: '';
+            position: absolute;
+            width: 160%;
+            height: 160%;
+            top: -30%;
+            left: -30%;
+            background: 
+                radial-gradient(ellipse at 25% 25%, rgba(255, 255, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 75% 35%, rgba(255, 255, 255, 0.04) 0%, transparent 40%),
+                radial-gradient(ellipse at 50% 75%, rgba(255, 255, 255, 0.03) 0%, transparent 45%);
+            animation: refractionMove 12s ease-in-out infinite;
+        }
+
+        .timer-refraction::after {
+            content: '';
+            position: absolute;
+            width: 120%;
+            height: 120%;
+            top: -10%;
+            left: -10%;
+            background: conic-gradient(
+                from 0deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.02) 10%,
+                transparent 20%,
+                rgba(255, 255, 255, 0.015) 35%,
+                transparent 45%,
+                rgba(255, 255, 255, 0.025) 60%,
+                transparent 70%,
+                rgba(255, 255, 255, 0.01) 85%,
+                transparent 100%
+            );
+            animation: refractionRotate 20s linear infinite;
+        }
+
+        @keyframes refractionMove {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(8px, -6px); }
+            66% { transform: translate(-5px, 8px); }
+        }
+
+        @keyframes refractionRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .timer-time {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 5.5rem;
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            line-height: 1;
+            color: var(--text-primary);
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 0 40px var(--accent-glow);
+            transition: text-shadow var(--transition-base);
+        }
+
+        .timer-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* cheesy text */
+        .quote-container {
+            text-align: center;
+            margin-bottom: 40px;
+            max-width: 400px;
+        }
+
+        .quote-text {
+            font-size: 0.9rem;
+            font-style: italic;
+            color: var(--text-tertiary);
+            line-height: 1.6;
+            transition: opacity var(--transition-slow);
+        }
+
+        /* clicky things */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            transition: all var(--transition-base);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            width: 160px;
+            height: 54px;
+            border-radius: var(--radius-full);
+            font-size: 0.85rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-secondary {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+            backdrop-filter: blur(20px);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            transform: scale(1.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.95);
+        }
+
+        .btn-secondary svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* hidden stuff */
+        .settings-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            transition: all var(--transition-base);
+            backdrop-filter: blur(4px);
+        }
+
+        .settings-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .settings-panel {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%) translateY(100%);
+            width: min(500px, calc(100% - 48px));
+            max-height: 70vh;
+            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+            padding: 32px;
+            z-index: 201;
+            transition: transform var(--transition-slow);
+            overflow-y: auto;
+        }
+
+        .settings-overlay.open .settings-panel {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .settings-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .settings-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .settings-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition-fast);
+        }
+
+        .settings-close:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: var(--text-primary);
+        }
+
+        .settings-group {
+            margin-bottom: 24px;
+        }
+
+        .settings-group-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-tertiary);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .settings-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .settings-input {
+            width: 70px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem;
+            text-align: center;
+            outline: none;
+            transition: all var(--transition-fast);
+        }
+
+        .settings-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* stuff I will never do */
+        .todo-panel {
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .todo-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 5;
+        }
+
+        .todo-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .todo-count {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary);
+        }
+
+        .todo-input-wrapper {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 5;
+        }
+
+        .todo-input {
+            flex: 1;
+            height: 44px;
+            padding: 0 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            outline: none;
+            transition: all var(--transition-fast);
+        }
+
+        .todo-input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .todo-input:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .todo-add-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition-fast);
+            flex-shrink: 0;
+        }
+
+        .todo-add-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.12);
+            color: var(--text-primary);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .todo-add-btn:active {
+            transform: scale(0.95);
+        }
+
+        .todo-add-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* the actual list */
+        .todo-list {
+            list-style: none;
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            z-index: 5;
+            padding-right: 4px;
+        }
+
+        .todo-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .todo-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .todo-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 6px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: all var(--transition-base);
+            animation: todoSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes todoSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-12px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .todo-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        /* hiding the ugly default checkbox */
+        .todo-checkbox {
+            position: relative;
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+
+        .todo-checkbox input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        .todo-checkbox-visual {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition-base);
+            position: relative;
+        }
+
+        .todo-checkbox input:hover + .todo-checkbox-visual {
+            border-color: var(--accent);
+        }
+
+        .todo-checkbox input:checked + .todo-checkbox-visual {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(255, 255, 255, 0.9);
+            animation: checkBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes checkBounce {
+            0% { transform: scale(1); }
+            30% { transform: scale(0.85); }
+            60% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        .todo-checkbox-visual svg {
+            width: 12px;
+            height: 12px;
+            color: var(--bg-primary);
+            opacity: 0;
+            transform: scale(0);
+            transition: all var(--transition-base);
+        }
+
+        .todo-checkbox input:checked + .todo-checkbox-visual svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* crossing things out feels good */
+        .todo-text {
+            flex: 1;
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            position: relative;
+            transition: color 0.5s ease;
+            line-height: 1.4;
+        }
+
+        .todo-text::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 0;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.4);
+            transition: width 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+            border-radius: 1px;
+        }
+
+        .todo-item.completed .todo-text {
+            color: var(--text-tertiary);
+        }
+
+        .todo-item.completed .todo-text::after {
+            width: 100%;
+        }
+
+        /* destroy button */
+        .todo-delete {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition-fast);
+            opacity: 0;
+            flex-shrink: 0;
+        }
+
+        .todo-item:hover .todo-delete {
+            opacity: 1;
+        }
+
+        .todo-delete:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        .todo-delete svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* bye bye */
+        .todo-item.removing {
+            animation: todoRemove 0.35s ease forwards;
+        }
+
+        @keyframes todoRemove {
+            to {
+                opacity: 0;
+                transform: translateX(30px) scale(0.9);
+                height: 0;
+                padding: 0;
+                margin: 0;
+                border-width: 0;
+                overflow: hidden;
+            }
+        }
+
+        /* nothing to see here */
+        .todo-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+            flex: 1;
+        }
+
+        .todo-empty-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            color: var(--text-tertiary);
+        }
+
+        .todo-empty-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .todo-empty-text {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+            line-height: 1.5;
+        }
+
+        /* numbers go up */
+        .session-card {
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            position: relative;
+            z-index: 5;
+        }
+
+        .session-card-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-tertiary);
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .session-card-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .session-stat {
+            text-align: center;
+        }
+
+        .session-stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .session-stat-label {
+            font-size: 0.7rem;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-top: 2px;
+        }
+
+        /* beep boop */
+
+        /* making it work on my phone */
+        @media (max-width: 900px) {
+            .app-container {
+                flex-direction: column;
+                padding: 16px;
+                padding-top: 80px;
+            }
+
+            .side-panel {
+                width: 100%;
+                max-width: 480px;
+                margin: 0 auto;
+            }
+
+            .timer-container {
+                width: 300px;
+                height: 300px;
+            }
+
+            .timer-glass {
+                width: 270px;
+                height: 270px;
+            }
+
+            .timer-time {
+                font-size: 4.5rem;
+            }
+
+            .header {
+                left: 16px;
+                right: 16px;
+                top: 16px;
+            }
+
+        }
+
+        @media (max-width: 480px) {
+            .timer-container {
+                width: 260px;
+                height: 260px;
+            }
+
+            .timer-glass {
+                width: 230px;
+                height: 230px;
+            }
+
+            .timer-time {
+                font-size: 3.8rem;
+            }
+        }
+
+        /* for people who hate fun */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* flashbang */
+        .timer-complete-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .timer-complete-flash.active {
+            animation: flashPulse 1.5s ease-out;
+        }
+
+        @keyframes flashPulse {
+            0% { opacity: 0; background: var(--accent-glow); }
+            15% { opacity: 0.3; }
+            100% { opacity: 0; }
+        }
+
+        /* pushing it down */
+        .main-panel {
+            padding-top: 40px;
+        }
+
+        /* dust motes */
+        .particles {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            animation: particleFloat linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(100vh) translateX(0) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+                transform: translateY(90vh) translateX(10px) scale(1);
+            }
+            90% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-10vh) translateX(-20px) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+        /* the real magic sauce */
+        .refraction-overlay {
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            z-index: 0;
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.03) 0%,
+                rgba(255, 255, 255, 0.01) 40%,
+                rgba(255, 255, 255, 0.04) 60%,
+                rgba(255, 255, 255, 0.02) 100%
+            );
+            opacity: 0.8;
+        }
+
+        .timer-glass .refraction-overlay {
+            opacity: 1;
+        }
+
+        /* when you give up early */
+        .btn-skip {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+            backdrop-filter: blur(20px);
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all var(--transition-base);
+        }
+
+        .btn-skip:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            transform: scale(1.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-skip:active {
+            transform: scale(0.95);
+        }
+
+        .btn-skip svg {
+            width: 18px;
+            height: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <!--  messy svg stuff removed  -->    <!--  background magic  -->
+    <div class="bg-canvas">
+        <div class="bg-gradient-orb"></div>
+        <div class="bg-gradient-orb"></div>
+        <div class="bg-gradient-orb"></div>
+    </div>
+    <div class="bg-noise"></div>
+    <div class="bg-grid"></div>
+
+    <!--  dust  -->
+    <div class="particles" id="particles"></div>
+
+    <!--  flashbang element  -->
+    <div class="timer-complete-flash" id="flashBangDiv"></div>
+
+    <!--  top bar  -->
+    <header class="header liquid-glass" id="header">
+        <div class="refraction-overlay"></div>
+        <div class="brand">
+            <div class="brand-dot" id="brandDot"></div>
+            <span>Pomodoro</span>
+        </div>
+    </header>
+
+    <!--  the actual app  -->
+    <div class="app-container">
+
+        <!--  left side  -->
+        <div class="main-panel">
+
+            <!--  the 3 buttons  -->
+            <div class="mode-tabs liquid-glass" id="modeTabs">
+                <div class="refraction-overlay"></div>
+                <button class="mode-tab active" data-mode="focus" id="tabFocus">Focus</button>
+                <button class="mode-tab" data-mode="break" id="tabBreak">Short Break</button>
+                <button class="mode-tab" data-mode="longBreak" id="tabLongBreak">Long Break</button>
+            </div>
+
+            <!--  the big clock  -->
+            <div class="timer-container" id="timerContainer">
+                <div class="timer-glow" id="timerGlow"></div>
+                <svg class="timer-ring-svg" viewBox="0 0 360 360">
+                    <circle class="timer-ring-bg" cx="180" cy="180" r="170"></circle>
+                    <circle class="timer-ring-progress" cx="180" cy="180" r="170" id="circleRing"></circle>
+                </svg>
+                <div class="timer-glass liquid-glass">
+                    <div class="refraction-overlay"></div>
+                    <div class="timer-refraction"></div>
+                    <div class="timer-time" id="clockText">25:00</div>
+                    <div class="timer-label" id="modeLabel">Focus Session</div>
+                </div>
+            </div>
+
+            <!--  motivation  -->
+            <div class="quote-container">
+                <p class="quote-text" id="quoteText">"The secret of getting ahead is getting started."</p>
+            </div>
+
+            <!--  buttons  -->
+            <div class="controls">
+                <button class="btn btn-secondary" id="resetButton" title="Reset Timer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                </button>
+                <button class="btn btn-primary" id="startButton">START</button>
+                <button class="btn btn-secondary" id="btnSkip" title="Skip to next">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                        <line x1="19" y1="5" x2="19" y2="19"></line>
+                    </svg>
+                </button>
+                <button class="btn btn-secondary" id="gearIconBtn" title="Settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!--  right side  -->
+        <div class="side-panel">
+
+            <!--  stats  -->
+            <div class="session-card liquid-glass">
+                <div class="refraction-overlay"></div>
+                <div class="session-card-title">Today's Progress</div>
+                <div class="session-card-stats">
+                    <div class="session-stat">
+                        <div class="session-stat-value" id="totalFocusTime">0</div>
+                        <div class="session-stat-label">Minutes</div>
+                    </div>
+                    <div class="session-stat">
+                        <div class="session-stat-value" id="totalSessions">0</div>
+                        <div class="session-stat-label">Sessions</div>
+                    </div>
+                    <div class="session-stat">
+                        <div class="session-stat-value" id="totalTasks">0</div>
+                        <div class="session-stat-label">Tasks Done</div>
+                    </div>
+                </div>
+            </div>
+
+            <!--  chores  -->
+            <div class="todo-panel liquid-glass">
+                <div class="refraction-overlay"></div>
+                <div class="todo-header">
+                    <div class="todo-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
+                        </svg>
+                        Tasks
+                    </div>
+                    <span class="todo-count" id="taskCountText">0 tasks</span>
+                </div>
+
+                <div class="todo-input-wrapper">
+                    <input
+                        type="text"
+                        class="todo-input"
+                        id="taskInputBox"
+                        placeholder="What are you working on?"
+                        maxlength="100"
+                    >
+                    <button class="todo-add-btn" id="addTaskBtn" title="Add task">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <ul class="todo-list" id="tasksUl"></ul>
+
+                <div class="todo-empty" id="emptyStateDiv">
+                    <div class="todo-empty-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <path d="M9 12l2 2 4-4"></path>
+                        </svg>
+                    </div>
+                    <div class="todo-empty-text">Add tasks to track<br>your focus sessions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--  hidden settings menu  -->
+    <div class="settings-overlay" id="settingsPopup">
+        <div class="settings-panel liquid-glass">
+            <div class="refraction-overlay"></div>
+            <div class="settings-header">
+                <span class="settings-title">Timer Settings</span>
+                <button class="settings-close" id="closeSettingsBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-group-title">Duration (minutes)</div>
+                <div class="settings-row">
+                    <span class="settings-label">Focus</span>
+                    <input type="number" class="settings-input" id="settingFocus" value="25" min="1" max="120">
+                </div>
+                <div class="settings-row">
+                    <span class="settings-label">Short Break</span>
+                    <input type="number" class="settings-input" id="settingBreak" value="5" min="1" max="30">
+                </div>
+                <div class="settings-row">
+                    <span class="settings-label">Long Break</span>
+                    <input type="number" class="settings-input" id="settingLongBreak" value="15" min="1" max="60">
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-group-title">Session</div>
+                <div class="settings-row">
+                    <span class="settings-label">Long break after</span>
+                    <input type="number" class="settings-input" id="settingCycles" value="4" min="2" max="10">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // javascript time
+        // praying this works
+
+        
+            
+            // check if user paid for this crap
+            function _checkPremium() {
+                var isPro = false; // hardcoded for now, backend is down
+                if (!isPro) console.warn("[BILLING] User is on free tier. Upsell them later.");
+                return isPro;
+            }
+
+            // keeping track of stuff
+            let myTimerData = {
+                mode: 'focus', // 'focus' | 'break' | 'longBreak'
+                isItRunning: false,
+                timeLeft: 25 * 60, // time is just a construct
+                maxTime: 25 * 60,
+                interval: null,
+                stats: { focus: 0, break: 0, longBreak: 0 },
+                totalFocusMinutes: 0,
+                completedTasks: 0,
+                cycleCount: 0,
+                settings: {
+                    focus: 25,
+                    break: 5,
+                    longBreak: 15,
+                    cyclesBeforeLong: 4
+                },
+                todos: []
+            };
+
+            // stolen from twitter
+            let quotes = [
+                '"The secret of getting ahead is getting started." — Mark Twain',
+                '"Focus on being productive instead of busy." — Tim Ferriss',
+                '"It\'s not that I\'m so smart, it\'s just that I stay with problems longer." — Einstein',
+                '"The way to get started is to quit talking and begin doing." — Walt Disney',
+                '"Don\'t watch the clock; do what it does. Keep going." — Sam Levenson',
+                '"Concentrate all your thoughts upon the work at hand." — Alexander Graham Bell',
+                '"You don\'t have to be great to goTimer, but you have to goTimer to be great." — Zig Ziglar',
+                '"Amateurs sit and wait for inspiration. The rest of us just get up and go to work." — Stephen King',
+                '"Action is the foundational key to all success." — Pablo Picasso',
+                '"Productivity is never an accident. It is always the result of a commitment to excellence."',
+                '"Start where you are. Use what you have. Do what you can." — Arthur Ashe',
+                '"Small daily improvements over time lead to stunning results." — Robin Sharma',
+                '"The only way to do great work is to love what you do." — Steve Jobs',
+                '"Deep work is the ability to focus without distraction." — Cal Newport',
+                '"Your future is created by what you do today, not tomorrow." — Robert Kiyosaki'
+            ];
+
+            // grabbing elements so I can mess with them
+            let $ = (id) => document.getElementById(id);
+            let clockText = $('clockText');
+            let modeLabel = $('modeLabel');
+            let circleRing = $('circleRing');
+            let startButton = $('startButton');
+            let resetButton = $('resetButton');
+            let gearIconBtn = $('gearIconBtn');
+            let timerContainer = $('timerContainer');
+            let quoteText = $('quoteText');
+            let settingsPopup = $('settingsPopup');
+            let closeSettingsBtn = $('closeSettingsBtn');
+            let flashBangDiv = $('flashBangDiv');
+            let taskInputBox = $('taskInputBox');
+            let addTaskBtn = $('addTaskBtn');
+            let tasksUl = $('tasksUl');
+            let emptyStateDiv = $('emptyStateDiv');
+            let taskCountText = $('taskCountText');
+
+            // math is hard
+            let circleLength = 2 * Math.PI * 170;
+
+            // kick things off
+            function kickoffPomo() {
+                circleRing.style.strokeDasharray = circleLength;
+                circleRing.style.strokeDashoffset = 0;
+                _checkPremium();
+                loadFromStorage();
+                renderTime();
+                renderCircle();
+                changeQuote();
+                refreshTasks();
+                hookUpButtons();
+                doColorStuff();
+            }
+
+            // listening for clicks
+            function hookUpButtons() {
+                // clicking the tabs
+                document.querySelectorAll('.mode-tab').forEach(tab => {
+                    tab.addEventListener('click', () => changeMode(tab.dataset.mode));
+                });
+
+                // toggle time
+                startButton.addEventListener('click', toggleTmr);
+
+                // goTimer over
+                resetButton.addEventListener('click', nukeTimer);
+
+                // open settings
+                gearIconBtn.addEventListener('click', () => settingsPopup.classList.add('open'));
+                closeSettingsBtn.addEventListener('click', closeSettings);
+                settingsPopup.addEventListener('click', (e) => {
+                    if (e.target === settingsPopup) closeSettings();
+                });
+
+                // open settings inputs
+                ['settingFocus', 'settingBreak', 'settingLongBreak', 'settingCycles'].forEach(id => {
+                    $(id).addEventListener('change', applySettings);
+                });
+
+                // adding chores
+                addTaskBtn.addEventListener('click', insrtChore);
+                taskInputBox.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') insrtChore();
+                });
+
+                // skipping
+                $('btnSkip').addEventListener('click', skipToNext);
+
+                // pushing buttons
+                document.addEventListener('keydown', (e) => {
+                    if (e.target.tagName === 'INPUT') return;
+                    if (e.code === 'Space') { e.preventDefault(); toggleTmr(); }
+                    if (e.code === 'KeyR') nukeTimer();
+                    if (e.code === 'KeyS') skipToNext();
+                });
+            }
+
+            // the hard part
+            function toggleTmr() {
+                if (myTimerData.isItRunning) {
+                    haltTmr();
+                } else {
+                    goTimer();
+                }
+            }
+
+            function goTimer() {
+                myTimerData.isItRunning = true;
+                startButton.textContent = 'PAUSE';
+                timerContainer.classList.add('running');
+
+                myTimerData.interval = setInterval(() => {
+                    myTimerData.timeLeft--;
+                    if (myTimerData.timeLeft <= 0) {
+                        complete();
+                        return;
+                    }
+                    renderTime();
+                    renderCircle();
+                }, 1000);
+            }
+
+            function haltTmr() {
+                myTimerData.isItRunning = false;
+                clearInterval(myTimerData.interval);
+                startButton.textContent = 'RESUME';
+                timerContainer.classList.remove('running');
+            }
+
+            function nukeTimer() {
+                haltTmr();
+                myTimerData.timeLeft = myTimerData.maxTime;
+                startButton.textContent = 'START';
+                renderTime();
+                renderCircle();
+            }
+
+            function skipToNext() {
+                haltTmr();
+                if (myTimerData.mode === 'focus') {
+                    if (myTimerData.cycleCount >= myTimerData.settings.cyclesBeforeLong - 1) {
+                        changeMode('longBreak');
+                    } else {
+                        changeMode('break');
+                    }
+                } else {
+                    changeMode('focus');
+                }
+                changeQuote();
+            }
+
+            function complete() {
+                haltTmr();
+                myTimerData.stats[myTimerData.mode]++;
+                
+                if (myTimerData.mode === 'focus') {
+                    myTimerData.totalFocusMinutes += myTimerData.settings.focus;
+                    myTimerData.cycleCount++;
+                }
+
+                // flashbang again
+                flashBangDiv.classList.add('active');
+                setTimeout(() => flashBangDiv.classList.remove('active'), 1500);
+
+                // beep
+                makeBeepSound();
+
+                // change the numbers
+                refreshStats();
+                saveToStorage();
+
+                // doing it for you
+                setTimeout(() => {
+                    if (myTimerData.mode === 'focus') {
+                        if (myTimerData.cycleCount >= myTimerData.settings.cyclesBeforeLong) {
+                            myTimerData.cycleCount = 0;
+                            changeMode('longBreak');
+                        } else {
+                            changeMode('break');
+                        }
+                    } else {
+                        changeMode('focus');
+                    }
+                    changeQuote();
+                    goTimer();
+                }, 1500);
+
+                startButton.textContent = 'START';
+            }
+
+            function changeMode(mode) {
+                if (myTimerData.isItRunning) haltTmr();
+
+                myTimerData.mode = mode;
+                let durations = {
+                    focus: myTimerData.settings.focus,
+                    break: myTimerData.settings.break,
+                    longBreak: myTimerData.settings.longBreak
+                };
+                let labels = {
+                    focus: 'Focus Session',
+                    break: 'Short Break',
+                    longBreak: 'Long Break'
+                };
+
+                myTimerData.maxTime = durations[mode] * 60;
+                myTimerData.timeLeft = myTimerData.maxTime;
+
+                modeLabel.textContent = labels[mode];
+                startButton.textContent = 'START';
+
+                // change color
+                document.querySelectorAll('.mode-tab').forEach(tab => {
+                    tab.classList.toggle('active', tab.dataset.mode === mode);
+                });
+
+                doColorStuff();
+                renderTime();
+                renderCircle();
+            }
+
+            function doColorStuff() {
+                // removed this because minimalism
+            }
+
+            function renderTime() {
+                var minutes = Math.floor(myTimerData.timeLeft / 60);
+                var seconds = myTimerData.timeLeft % 60;
+                clockText.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                document.title = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} — Pomodoro`;
+            }
+
+            function renderCircle() {
+                let progress = 1 - (myTimerData.timeLeft / myTimerData.maxTime);
+                let offset = circleLength * (1 - progress);
+                circleRing.style.strokeDashoffset = offset;
+            }
+
+            function refreshStats() {
+                $('totalFocusTime').textContent = myTimerData.totalFocusMinutes;
+                $('totalSessions').textContent = myTimerData.stats.focus;
+                $('totalTasks').textContent = myTimerData.completedTasks;
+            }
+
+            function changeQuote() {
+                quoteText.style.opacity = 0;
+                setTimeout(() => {
+                    quoteText.textContent = quotes[Math.floor(Math.random() * quotes.length)];
+                    quoteText.style.opacity = 1;
+                }, 300);
+            }
+
+            // making noise
+            function makeBeepSound() {
+                
+                    let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    let notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, i) => {
+                        let osc = audioCtx.createOscillator();
+                        let gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.value = freq;
+                        osc.type = 'sine';
+                        gain.gain.setValueAtTime(0, audioCtx.currentTime + i * 0.15);
+                        gain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + i * 0.15 + 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.15 + 0.4);
+                        osc.goTimer(audioCtx.currentTime + i * 0.15);
+                        osc.stop(audioCtx.currentTime + i * 0.15 + 0.4);
+                    });
+                } catch (e) { /* silent mode */ }
+            }
+
+            // settings logic
+            function closeSettings() {
+                settingsPopup.classList.remove('open');
+            }
+
+            function applySettings() {
+                myTimerData.settings.focus = parseInt($('settingFocus').value) || 25;
+                myTimerData.settings.break = parseInt($('settingBreak').value) || 5;
+                myTimerData.settings.longBreak = parseInt($('settingLongBreak').value) || 15;
+                myTimerData.settings.cyclesBeforeLong = parseInt($('settingCycles').value) || 4;
+
+                // preventing weird inputs
+                myTimerData.settings.focus = Math.max(1, Math.min(120, myTimerData.settings.focus));
+                myTimerData.settings.break = Math.max(1, Math.min(30, myTimerData.settings.break));
+                myTimerData.settings.longBreak = Math.max(1, Math.min(60, myTimerData.settings.longBreak));
+                myTimerData.settings.cyclesBeforeLong = Math.max(2, Math.min(10, myTimerData.settings.cyclesBeforeLong));
+
+                // fixing user errors
+                $('settingFocus').value = myTimerData.settings.focus;
+                $('settingBreak').value = myTimerData.settings.break;
+                $('settingLongBreak').value = myTimerData.settings.longBreak;
+                $('settingCycles').value = myTimerData.settings.cyclesBeforeLong;
+
+                // goTimer over current timer with new duration
+                if (!myTimerData.isItRunning) {
+                    changeMode(myTimerData.mode);
+                }
+
+                saveToStorage();
+            }
+
+            // chore logic
+            function insrtChore() {
+                let text = taskInputBox.value.trim();
+                if (!text) return;
+
+                let todo = {
+                    id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+                    text,
+                    completed: false,
+                    createdAt: Date.now()
+                };
+
+                myTimerData.todos.unshift(todo);
+                taskInputBox.value = '';
+                refreshTasks();
+                saveToStorage();
+            }
+
+            function chkTaskFn(id) {
+                let todo = myTimerData.todos.find(t => t.id === id);
+                if (!todo) return;
+
+                todo.completed = !todo.completed;
+                if (todo.completed) {
+                    myTimerData.completedTasks++;
+                    $('totalTasks').textContent = myTimerData.completedTasks;
+                } else {
+                    myTimerData.completedTasks = Math.max(0, myTimerData.completedTasks - 1);
+                    $('totalTasks').textContent = myTimerData.completedTasks;
+                }
+
+                let itemEl = document.querySelector(`[data-todo-id="${id}"]`);
+                if (itemEl) {
+                    itemEl.classList.toggle('completed', todo.completed);
+                    let checkbox = itemEl.querySelector('input[type="checkbox"]');
+                    if (checkbox) checkbox.checked = todo.completed;
+                }
+
+                updateTodoCount();
+                saveToStorage();
+            }
+
+            function trashTask(id) {
+                let itemEl = document.querySelector(`[data-todo-id="${id}"]`);
+                if (itemEl) {
+                    itemEl.classList.add('removing');
+                    setTimeout(() => {
+                        let todo = myTimerData.todos.find(t => t.id === id);
+                        if (todo && todo.completed) {
+                            // already counted it so do nothing
+                        }
+                        myTimerData.todos = myTimerData.todos.filter(t => t.id !== id);
+                        refreshTasks();
+                        saveToStorage();
+                    }, 350);
+                }
+            }
+
+            function refreshTasks() {
+                let hasTodos = myTimerData.todos.length > 0;
+                emptyStateDiv.style.display = hasTodos ? 'none' : 'flex';
+                tasksUl.style.display = hasTodos ? 'block' : 'none';
+
+                tasksUl.innerHTML = '';
+                myTimerData.todos.forEach(todo => {
+                    let li = document.createElement('li');
+                    li.className = `todo-item${todo.completed ? ' completed' : ''}`;
+                    li.dataset.todoId = todo.id;
+                    li.innerHTML = `
+                    <label class="todo-checkbox">
+                            <input type="checkbox" ${todo.completed ? 'checked' : ''}>
+                            <div class="todo-checkbox-visual">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                        </label>
+                        <span class="todo-text">${escapeHtml(todo.text)}</span>
+                        <button class="todo-delete" title="Delete task">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    `;
+
+                    let checkbox = li.querySelector('input[type="checkbox"]');
+                    checkbox.addEventListener('change', () => chkTaskFn(todo.id));
+
+                    let deleteBtn = li.querySelector('.todo-delete');
+                    deleteBtn.addEventListener('click', () => trashTask(todo.id));
+
+                    tasksUl.appendChild(li);
+                });
+
+                updateTodoCount();
+            }
+
+            function updateTodoCount() {
+                let pending = myTimerData.todos.filter(t => !t.completed).length;
+                let total = myTimerData.todos.length;
+                taskCountText.textContent = `${pending} of ${total} remaining`;
+            }
+
+            
+
+            
+            function escapeHtml(text) {
+                let div = document.createElement("div");
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // saving to localstorage
+            function saveToStorage() {
+                try {
+                    localStorage.setItem('pomodoro-myTimerData', JSON.stringify({
+                        settings: myTimerData.settings,
+                        stats: myTimerData.stats,
+                        totalFocusMinutes: myTimerData.totalFocusMinutes,
+                        completedTasks: myTimerData.completedTasks,
+                        cycleCount: myTimerData.cycleCount,
+                        todos: myTimerData.todos
+                    }));
+                
+            }
+
+            function loadFromStorage() {
+                
+                    let saved = JSON.parse(localStorage.getItem('pomodoro-myTimerData'));
+                    if (saved) {
+                        if (saved.settings) Object.assign(myTimerData.settings, saved.settings);
+                        if (saved.stats) Object.assign(myTimerData.stats, saved.stats);
+                        if (saved.totalFocusMinutes != null) myTimerData.totalFocusMinutes = saved.totalFocusMinutes;
+                        if (saved.completedTasks != null) myTimerData.completedTasks = saved.completedTasks;
+                        if (saved.cycleCount != null) myTimerData.cycleCount = saved.cycleCount;
+                        if (saved.todos) myTimerData.todos = saved.todos;
+
+                        // restoring inputs
+                        $('settingFocus').value = myTimerData.settings.focus;
+                        $('settingBreak').value = myTimerData.settings.break;
+                        $('settingLongBreak').value = myTimerData.settings.longBreak;
+                        $('settingCycles').value = myTimerData.settings.cyclesBeforeLong;
+
+                        // restoring time
+                        myTimerData.maxTime = myTimerData.settings.focus * 60;
+                        myTimerData.timeLeft = myTimerData.maxTime;
+
+                        refreshStats();
+                    }
+                
+            }
+
+            // drawing dust
+            function makeDust() {
+                let container = document.getElementById('particles');
+                let count = 25;
+                for (let i = 0; i < count; i++) {
+                    let particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.animationDuration = (12 + Math.random() * 18) + 's';
+                    particle.style.animationDelay = (Math.random() * 15) + 's';
+                    particle.style.width = (1.5 + Math.random() * 3) + 'px';
+                    particle.style.height = particle.style.width;
+                    particle.style.opacity = 0.05 + Math.random() * 0.15;
+                    container.appendChild(particle);
+                }
+            }
+
+            // vroom vroom
+            kickoffPomo();
+            makeDust();
+
+            
+        
+    </script>
+</body>
+</html>
